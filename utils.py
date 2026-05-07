@@ -1,37 +1,48 @@
-import os, json
-SAVE_FILE = os.path.join(os.path.dirname(__file__), "save.json")
+import json
+import os
+
+SAVE_FILE = "save.json"
 
 def load_save():
-    try:
-        if os.path.exists(SAVE_FILE):
-            with open(SAVE_FILE, "r") as f:
-                data = json.load(f)
-            if not isinstance(data, dict):
-                raise ValueError("Invalid save format")
-            if "lifetime_coins" not in data:
-                data["lifetime_coins"] = 0
-            if "unlocked_skins" not in data or not isinstance(data["unlocked_skins"], list):
-                data["unlocked_skins"] = [0]
-            return data
-        else:
-            data = {"lifetime_coins": 0, "unlocked_skins": [0]}
-            save_game(data)
-            return data
-    except Exception:
+    if os.path.exists(SAVE_FILE):
         try:
-            bad = SAVE_FILE + ".bak"
-            if os.path.exists(SAVE_FILE):
-                os.replace(SAVE_FILE, bad)
-        except Exception:
-            pass
-        return {"lifetime_coins": 0, "unlocked_skins": [0]}
+            with open(SAVE_FILE, "r") as f:
+                return json.load(f)
+        except:
+            return {"best_score": 0, "lifetime_coins": 0, "selected_skin": 0, "unlocked_skins": [0]}
+    return {"best_score": 0, "lifetime_coins": 0, "selected_skin": 0, "unlocked_skins": [0]}
 
-def save_game(data):
-    try:
-        dirpath = os.path.dirname(SAVE_FILE)
-        if dirpath and not os.path.exists(dirpath):
-            os.makedirs(dirpath, exist_ok=True)
-        with open(SAVE_FILE, "w") as f:
-            json.dump(data, f)
-    except Exception:
-        pass
+def save_game(save_data):
+    with open(SAVE_FILE, "w") as f:
+        json.dump(save_data, f)
+
+def rgb(color_tuple):
+    r, g, b = color_tuple
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+def clamp(value, min_val, max_val):
+    return max(min_val, min(max_val, value))
+
+def darker(color, factor=0.7):
+    """Darken a hex color."""
+    r = int(color[1:3], 16)
+    g = int(color[3:5], 16)
+    b = int(color[5:7], 16)
+    return rgb((int(r*factor), int(g*factor), int(b*factor)))
+
+class CollisionHelper:
+    """Static utility class for collision detection."""
+    
+    @staticmethod
+    def rect_intersect(rect1, rect2):
+        """Check if two rects (x1,y1,x2,y2) intersect."""
+        x1a, y1a, x2a, y2a = rect1
+        x1b, y1b, x2b, y2b = rect2
+        return not (x2a < x1b or x1a > x2b or y2a < y1b or y1a > y2b)
+    
+    @staticmethod
+    def point_in_rect(point, rect):
+        """Check if point (x,y) is in rect (x1,y1,x2,y2)."""
+        x, y = point
+        x1, y1, x2, y2 = rect
+        return x1 <= x <= x2 and y1 <= y <= y2
